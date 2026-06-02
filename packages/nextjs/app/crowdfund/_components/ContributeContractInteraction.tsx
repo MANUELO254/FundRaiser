@@ -22,7 +22,7 @@ export const ContributeContractInteraction = ({ address }: { address?: string })
 
   const { data: threshold } = useScaffoldReadContract({
     contractName: "CrowdFund",
-    functionName: "threshold",
+    functionName: "THRESHOLD",
     watch: true,
   });
 
@@ -91,7 +91,7 @@ export const ContributeContractInteraction = ({ address }: { address?: string })
           <div className="flex space-x-2">
             <ETHToPrice value={crowdFundContractBalance ? formatEther(crowdFundContractBalance.value) : undefined} />
             <span>/</span>
-            <ETHToPrice value={threshold ? formatEther(threshold) : undefined} />
+            <ETHToPrice value={threshold ? formatEther(threshold as bigint) : undefined} />
           </div>
         </div>
 
