@@ -8,11 +8,10 @@ contract CrowdFund {
     /// Errors //////
     /////////////////
 
-    error CrowdFund__NotOpenToWithdraw();
-    error CrowdFund__WithdrawTransferFailed(address, uint256);
-    error CrowdFund__TooEarlyToExecute(uint256, uint256);
-    error CrowdFund__RecipientAlreadyFunded();
-    // Errors go here...
+    error NotOpenToWithdraw();
+    error WithdrawTransferFailed(address, uint256);
+    error TooEarly(uint256, uint256);
+    error RecipientAlreadyFunded();
 
     //////////////////////
     /// State Variables //
@@ -33,15 +32,13 @@ contract CrowdFund {
 
     event Contribution(address, uint256);
 
-    // Events go here...
-
     ///////////////////
     /// Modifiers /////
     ///////////////////
 
     modifier notCompleted() {
         if(fundingRecipient.completed()){
-            revert CrowdFund__RecipientAlreadyFunded();
+            revert RecipientAlreadyFunded();
         }
         _;
     }
@@ -61,46 +58,42 @@ contract CrowdFund {
     function contribute() public payable notCompleted {
         balances[msg.sender] += msg.value;
         emit Contribution(msg.sender, msg.value);
-     }
-
+    }
 
     function withdraw() public notCompleted {
         if(openToWithdraw != true){
-            revert CrowdFund__NotOpenToWithdraw();
+            revert NotOpenToWithdraw();
         }
         uint256 balanceOwed = balances[msg.sender];
         balances[msg.sender] = 0;
 
         (bool success, ) = msg.sender.call{value: balanceOwed}("");
         if(!success){
-            revert CrowdFund__WithdrawTransferFailed(msg.sender, balanceOwed);
+            revert WithdrawTransferFailed(msg.sender, balanceOwed);
         }
+    }
 
-     }
-
-    function execute() public  notCompleted{
+    function execute() public notCompleted {
         if(block.timestamp < deadline){
-            revert CrowdFund__TooEarlyToExecute(block.timestamp, deadline);
+            revert TooEarly(block.timestamp, deadline);
         }
         if(address(this).balance >= THRESHOLD){
             fundingRecipient.complete{value: address(this).balance}();
         } else {
             openToWithdraw = true;
         }
-     }
-
+    }
 
     receive() external payable {
         contribute();
-     }
-
-    
+    }
 
     ////////////////////////
     /// View Functions /////
     ////////////////////////
 
-    function timeLeft() public pure returns (uint256) {
-        return 0;
+    function timeLeft() public view returns (uint256) {
+        if(block.timestamp >= deadline) return 0;
+        return deadline - block.timestamp;
     }
 }
